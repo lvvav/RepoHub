@@ -41,14 +41,14 @@ namespace RepoHub
             }
             config ??= new HubConfig();
 
-            if (!config.DefaultsApplied)
+            if (!config.BuiltInsAdded)
             {
                 foreach (var d in DefaultRepos)
                 {
                     if (!config.Repos.Exists(r => r.FullName.Equals(d.FullName, StringComparison.OrdinalIgnoreCase)))
                         config.Repos.Add(new RepoEntry { Owner = d.Owner, Repo = d.Repo });
                 }
-                config.DefaultsApplied = true;
+                config.BuiltInsAdded = true;
                 Save(config);
             }
             return config;
