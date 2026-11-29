@@ -1,0 +1,82 @@
+using System;
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+
+namespace RepoHub
+{
+    public static class Paths
+    {
+        public static string DataDir => Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "RepoHub");
+
+        public static string ConfigFile => Path.Combine(DataDir, "repos.json");
+        public static string TokenFile => Path.Combine(DataDir, "token.bin");
+
+        public static string InstallRoot => Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RepoHub", "apps");
+    }
+
+    // Список разрешённых репозиториев. Программа качает только то, что здесь записано.
+    public static class ConfigStore
+    {
+        public static HubConfig Load()
+        {
+            try
+            {
+                if (File.Exists(Paths.ConfigFile))
+                    return JsonSerializer.Deserialize<HubConfig>(File.ReadAllText(Paths.ConfigFile)) ?? new HubConfig();
+            }
+            catch
+            {
+                // Повреждённый файл: начинаем с пустого списка.
+            }
+            return new HubConfig();
+        }
+
+        public static void Save(HubConfig config)
+        {
+            try
+            {
+                Directory.CreateDirectory(Paths.DataDir);
+                File.WriteAllText(Paths.ConfigFile,
+                    JsonSerializer.Serialize(config, new JsonSerializerOptions { WriteIndented = true }));
+            }
+            catch
+            {
+                // Не получилось сохранить: не падаем.
+            }
+        }
+    }
+
+    // Токен для приватных репозиториев шифруется DPAPI и привязан к учётной записи Windows.
+    public static class TokenStore
+    {
+        public static string Load()
+        {
+            try
+            {
+                if (!File.Exists(Paths.TokenFile)) return null;
+                byte[] raw = ProtectedData.Unprotect(File.ReadAllBytes(Paths.TokenFile), null, DataProtectionScope.CurrentUser);
+                return Encoding.UTF8.GetString(raw);
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        public static void Save(string token)
+        {
+            Directory.CreateDirectory(Paths.DataDir);
+            byte[] protectedBytes = ProtectedData.Protect(Encoding.UTF8.GetBytes(token), null, DataProtectionScope.CurrentUser);
+            File.WriteAllBytes(Paths.TokenFile, protectedBytes);
+        }
+
+        public static void Clear()
+        {
+            try { File.Delete(Paths.TokenFile); } catch { }
+        }
+    }
+}
