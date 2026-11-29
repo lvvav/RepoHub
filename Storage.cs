@@ -21,18 +21,37 @@ namespace RepoHub
     // Список разрешённых репозиториев. Программа качает только то, что здесь записано.
     public static class ConfigStore
     {
+        // Репозитории, которые появятся в списке сразу после первого запуска.
+        private static readonly RepoEntry[] DefaultRepos =
+        {
+            new RepoEntry { Owner = "lvvav", Repo = "CornerRound" },
+        };
+
         public static HubConfig Load()
         {
+            HubConfig config = null;
             try
             {
                 if (File.Exists(Paths.ConfigFile))
-                    return JsonSerializer.Deserialize<HubConfig>(File.ReadAllText(Paths.ConfigFile)) ?? new HubConfig();
+                    config = JsonSerializer.Deserialize<HubConfig>(File.ReadAllText(Paths.ConfigFile));
             }
             catch
             {
                 // Повреждённый файл: начинаем с пустого списка.
             }
-            return new HubConfig();
+            config ??= new HubConfig();
+
+            if (!config.DefaultsApplied)
+            {
+                foreach (var d in DefaultRepos)
+                {
+                    if (!config.Repos.Exists(r => r.FullName.Equals(d.FullName, StringComparison.OrdinalIgnoreCase)))
+                        config.Repos.Add(new RepoEntry { Owner = d.Owner, Repo = d.Repo });
+                }
+                config.DefaultsApplied = true;
+                Save(config);
+            }
+            return config;
         }
 
         public static void Save(HubConfig config)

@@ -16,6 +16,9 @@ namespace RepoHub
     public class HubConfig
     {
         public List<RepoEntry> Repos { get; set; } = new List<RepoEntry>();
+
+        // Встроенные репозитории добавляются один раз, чтобы их можно было убрать из списка.
+        public bool BuiltInsAdded { get; set; }
     }
 
     public class ReleaseAsset
